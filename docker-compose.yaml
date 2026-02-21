@@ -1,0 +1,41 @@
+version: "3.9"
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"     # AMQP (app -> rabbit)
+      - "15672:15672"   # UI (RabbitMQ Management)
+    environment:
+      # Você pode trocar para credenciais próprias (recomendado fora de dev)
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq_api:
+    container_name: rabbitmq_api
+    ports:
+      - "8000:8000"
+    build:
+      context: .
+      dockerfile: DockerFile.Api
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      # Mesma ideia do KAFKA_BOOTSTRAP_SERVERS, só que para RabbitMQ
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_PORT=5672
+      - RABBITMQ_USER=guest
+      - RABBITMQ_PASS=guest
+      - RABBITMQ_QUEUE=teste_queue
+
+volumes:
+  rabbitmq_data:
